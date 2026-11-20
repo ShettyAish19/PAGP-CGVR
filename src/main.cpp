@@ -82,8 +82,30 @@ BenchmarkResult benchmarkAlgorithm(
     };
 }
 
+const char* getSceneTypeName(SceneType sceneType)
+{
+    switch (sceneType)
+    {
+        case SceneType::UNIFORM:
+            return "UNIFORM";
+
+        case SceneType::CLUSTERED:
+            return "CLUSTERED";
+
+        case SceneType::SPARSE:
+            return "SPARSE";
+
+        default:
+            return "UNKNOWN";
+    }
+}
+
+
 // Runs all four algorithms for one scene size.
-void runBenchmark(int numberOfSpheres, int repetitions)
+void runBenchmark(
+    int numberOfSpheres,
+    int repetitions,
+    SceneType sceneType)
 {
     const float spaceSize = 100.0f;
     const float cellSize = 16.0f;
@@ -91,15 +113,18 @@ void runBenchmark(int numberOfSpheres, int repetitions)
 
     std::cout << "\n\n========================================";
     std::cout << "\nSCENE SIZE: " << numberOfSpheres << " SPHERES";
+    std::cout << "\nSCENE TYPE: "
+          << getSceneTypeName(sceneType);
     std::cout << "\nREPETITIONS: " << repetitions;
     std::cout << "\n========================================\n";
 
     // Generate scene.
-    std::vector<Sphere> spheres = generateRandomScene(
-        numberOfSpheres,
-        spaceSize,
-        seed
-    );
+    std::vector<Sphere> spheres = generateScene(
+    numberOfSpheres,
+    spaceSize,
+    seed,
+    sceneType
+);
 
     std::cout << "Scene generated successfully!\n";
 
@@ -243,6 +268,7 @@ void runBenchmark(int numberOfSpheres, int repetitions)
     }
 }
 
+
 int main()
 {
     // Each entry contains:
@@ -255,18 +281,39 @@ int main()
         {10000, 5}
     };
 
+    // Three different spatial distributions.
+    const std::vector<SceneType> sceneTypes =
+    {
+        SceneType::UNIFORM,
+        SceneType::CLUSTERED,
+        SceneType::SPARSE
+    };
+
     std::cout << "========================================\n";
     std::cout << "SCENE-ADAPTIVE COLLISION DETECTION\n";
-    std::cout << "MULTI-SCENE BENCHMARK\n";
+    std::cout << "MULTI-DISTRIBUTION BENCHMARK\n";
     std::cout << "========================================\n";
 
-    // Automatically test every scene configuration.
-    for (const auto& configuration : testConfigurations)
+    // Test every distribution.
+    for (SceneType sceneType : sceneTypes)
     {
-        int numberOfSpheres = configuration.first;
-        int repetitions = configuration.second;
+        std::cout << "\n\n########################################\n";
+        std::cout << "TESTING SCENE TYPE: "
+                  << getSceneTypeName(sceneType) << "\n";
+        std::cout << "########################################\n";
 
-        runBenchmark(numberOfSpheres, repetitions);
+        // Test all object counts for this distribution.
+        for (const auto& configuration : testConfigurations)
+        {
+            int numberOfSpheres = configuration.first;
+            int repetitions = configuration.second;
+
+            runBenchmark(
+                numberOfSpheres,
+                repetitions,
+                sceneType
+            );
+        }
     }
 
     std::cout << "\n\n========================================\n";
