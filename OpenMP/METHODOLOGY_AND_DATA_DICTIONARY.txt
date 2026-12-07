@@ -1,0 +1,47 @@
+Benchmark methodology and data dictionary
+
+Study design
+Five benchmark logs were supplied, each reporting an OpenMP maximum-thread configuration of 1, 2, 4, 8, or 16. Each configuration contains 120 scene records: four sphere counts (1,000; 2,000; 5,000; 10,000), three spatial distributions (UNIFORM, CLUSTERED, SPARSE), and ten seeds per size/distribution combination. Repetition counts are 20 for 1,000 and 2,000 spheres and 10 for 5,000 and 10,000 spheres. The same scene-size/distribution/seed identifiers are represented across configurations.
+
+Algorithms
+Sequential implementations: Brute Force, Uniform Grid, Spatial Hashing, Sweep-and-Prune.
+OpenMP implementations: Brute Force OMP, Uniform Grid OMP, Spatial Hashing OMP, Sweep-and-Prune OMP.
+The log also reports an Adaptive Selector execution and complete adaptive pipeline stage timings.
+
+Thread configuration
+The thread_config column is the maximum OpenMP thread count reported at the start of each log (1, 2, 4, 8, or 16). It is not necessarily the number of threads selected by the adaptive policy for every scene. selected_threads records the adaptive policy's requested thread count. The workload summary records actual threads used per OpenMP implementation.
+
+Selector evaluation
+For each scene, selector_correct is TRUE when the log says the selected algorithm matched the logged “Actual fastest” algorithm; otherwise FALSE. Selector accuracy is the number of correct decisions divided by 120 scenes, expressed as a percentage. “Actual fastest” is treated as the benchmark's recorded label; this package does not independently re-run or re-rank timing samples.
+
+Timing aggregation
+Per-algorithm values in each scene record are the Average (ms) and Std Dev (ms) printed in that scene's BENCHMARK RESULTS table. Summary mean runtimes are arithmetic means across the 120 scene-level Average (ms) values for a given thread configuration. The standard deviation in algorithm_runtime_summary.csv is the across-scene standard deviation of those 120 scene-level averages; it is not the within-run standard deviation printed by the benchmark. Both are retained in the scene-level CSV.
+
+OpenMP speedup
+For each scene and algorithm, OpenMP speedup versus sequential is calculated as sequential Average (ms) divided by OpenMP Average (ms). Parallel efficiency is this speedup divided by the number of threads recorded as actually used for that OpenMP algorithm. The CSV includes mean speedup and mean efficiency across scenes. These are derived aggregate indicators, not per-run hardware-counter measurements.
+
+Workload imbalance
+The logged imbalance ratio is maximum per-thread work divided by average per-thread work. A value of 1 indicates equal work distribution under the logged counter. Work units are algorithm-specific: pair tests for Brute Force, Uniform Grid and Spatial Hashing; candidate tests for Sweep-and-Prune. Ratios should be compared across thread configurations within the same algorithm.
+
+Correctness
+A scene is marked all_correctness_pass when its log contains no FAIL and includes “All algorithms detected identical collisions.” All 120 scenes in each of the five configurations pass this parsed check (600/600 scene-configuration records). This summarizes the program's logged correctness checks; it is not an independent formal proof.
+
+Important interpretation and limitations
+1. These are five separate benchmark runs. Thread configuration is compared using the supplied logs; the package does not claim randomized run order, CPU isolation, or identical thermal/background conditions unless controlled outside the logs.
+2. The adaptive selector uses manually specified feature-based heuristic rules. Selection accuracy is agreement with the fastest algorithm measured in these benchmark runs. If thresholds were adjusted after inspecting these same scenes, this is development/evaluation evidence, not a fully independent held-out generalization result.
+3. The “Actual fastest” label and timing values are accepted as logged. Small timing differences can be affected by measurement noise.
+4. OpenMP preprocessing differs by algorithm. In the supplied implementation, Uniform Grid and Spatial Hash data-structure construction are sequential while candidate processing is parallel; Sweep-and-Prune interval preparation/sorting is sequential while sweep work is parallel. Avoid describing the entire pipeline as fully parallel.
+5. Higher thread count is not guaranteed to improve runtime. Parallel overhead, available work, scheduling, and imbalance affect scaling.
+6. The package uses only the five uploaded logs and derived calculations. No external hardware specifications or independent reruns were added.
+
+CSV file guide
+all_scene_results_600_rows.csv: one row per scene per thread configuration; source values plus derived per-scene speedup and efficiency.
+summary_by_thread_configuration.csv: aggregate runtime, pipeline and selector metrics by available-thread configuration.
+algorithm_runtime_summary.csv: algorithm runtime means, across-scene standard deviations and medians.
+openmp_scaling_and_workload_summary.csv: sequential/OpenMP runtime, speedup, efficiency, actual threads and imbalance.
+workload_imbalance_summary.csv: focused imbalance table.
+selector_accuracy_by_scene_size.csv and selector_accuracy_by_distribution.csv: stratified selection accuracy.
+adaptive_selected_thread_distribution.csv: number of scenes assigned each adaptive thread count.
+
+Paper-ready figure discussion
+See PAPER_FIGURE_EXPLANATIONS.txt for a caption and a paragraph of interpretation for each figure. The wording deliberately distinguishes selection accuracy, collision correctness, execution speedup, and pipeline overhead.

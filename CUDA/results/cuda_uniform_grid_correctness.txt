@@ -1,0 +1,37 @@
+CUDA UNIFORM GRID CORRECTNESS TEST
+==================================
+Date: 2026-11-23 15:41:06
+
+UNIFORM | Spheres: 1000 | Seed: 42 | CPU pairs: 5 | GPU pairs: 5 | PASS
+UNIFORM | Spheres: 1000 | Seed: 123 | CPU pairs: 8 | GPU pairs: 8 | PASS
+UNIFORM | Spheres: 1000 | Seed: 456 | CPU pairs: 8 | GPU pairs: 8 | PASS
+UNIFORM | Spheres: 2000 | Seed: 42 | CPU pairs: 24 | GPU pairs: 24 | PASS
+UNIFORM | Spheres: 2000 | Seed: 123 | CPU pairs: 23 | GPU pairs: 23 | PASS
+UNIFORM | Spheres: 2000 | Seed: 456 | CPU pairs: 19 | GPU pairs: 19 | PASS
+UNIFORM | Spheres: 5000 | Seed: 42 | CPU pairs: 126 | GPU pairs: 126 | PASS
+UNIFORM | Spheres: 5000 | Seed: 123 | CPU pairs: 116 | GPU pairs: 116 | PASS
+UNIFORM | Spheres: 5000 | Seed: 456 | CPU pairs: 127 | GPU pairs: 127 | PASS
+CLUSTERED | Spheres: 1000 | Seed: 42 | CPU pairs: 223 | GPU pairs: 223 | PASS
+CLUSTERED | Spheres: 1000 | Seed: 123 | CPU pairs: 205 | GPU pairs: 205 | PASS
+CLUSTERED | Spheres: 1000 | Seed: 456 | CPU pairs: 199 | GPU pairs: 199 | PASS
+CLUSTERED | Spheres: 2000 | Seed: 42 | CPU pairs: 738 | GPU pairs: 738 | PASS
+CLUSTERED | Spheres: 2000 | Seed: 123 | CPU pairs: 752 | GPU pairs: 752 | PASS
+CLUSTERED | Spheres: 2000 | Seed: 456 | CPU pairs: 777 | GPU pairs: 777 | PASS
+CLUSTERED | Spheres: 5000 | Seed: 42 | CPU pairs: 4651 | GPU pairs: 4651 | PASS
+CLUSTERED | Spheres: 5000 | Seed: 123 | CPU pairs: 4489 | GPU pairs: 4489 | PASS
+CLUSTERED | Spheres: 5000 | Seed: 456 | CPU pairs: 4707 | GPU pairs: 4707 | PASS
+SPARSE | Spheres: 1000 | Seed: 42 | CPU pairs: 0 | GPU pairs: 0 | PASS
+SPARSE | Spheres: 1000 | Seed: 123 | CPU pairs: 0 | GPU pairs: 0 | PASS
+SPARSE | Spheres: 1000 | Seed: 456 | CPU pairs: 2 | GPU pairs: 2 | PASS
+SPARSE | Spheres: 2000 | Seed: 42 | CPU pairs: 1 | GPU pairs: 1 | PASS
+SPARSE | Spheres: 2000 | Seed: 123 | CPU pairs: 0 | GPU pairs: 0 | PASS
+SPARSE | Spheres: 2000 | Seed: 456 | CPU pairs: 2 | GPU pairs: 2 | PASS
+SPARSE | Spheres: 5000 | Seed: 42 | CPU pairs: 8 | GPU pairs: 8 | PASS
+SPARSE | Spheres: 5000 | Seed: 123 | CPU pairs: 3 | GPU pairs: 3 | PASS
+SPARSE | Spheres: 5000 | Seed: 456 | CPU pairs: 6 | GPU pairs: 6 | PASS
+
+========== SUMMARY ==========
+Passed: 27
+Failed: 0
+
+ERROR OUTPUT:

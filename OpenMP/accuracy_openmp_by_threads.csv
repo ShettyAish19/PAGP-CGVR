@@ -1,0 +1,6 @@
+group,scenes,correct,accuracy_pct,ci95_low,ci95_high,mean_slowdown_vs_best,pct_within_10pct
+OpenMP T=1,240,218,90.8,86.5,93.9,1.059,92.1
+OpenMP T=2,240,200,83.3,78.1,87.5,1.074,83.8
+OpenMP T=4,240,199,82.9,77.6,87.2,1.099,84.2
+OpenMP T=8,240,194,80.8,75.4,85.3,1.196,81.2
+OpenMP T=16,240,197,82.1,76.7,86.4,1.186,82.1

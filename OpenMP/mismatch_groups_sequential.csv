@@ -1,0 +1,6 @@
+distribution,size,selected_algorithm,fastest_seq,scenes
+SPARSE,10000,SpatialHashing,SweepAndPrune,1
+UNIFORM,2000,UniformGrid,SpatialHashing,10
+UNIFORM,2000,UniformGrid,SweepAndPrune,10
+UNIFORM,5000,SpatialHashing,UniformGrid,2
+UNIFORM,10000,SpatialHashing,UniformGrid,1

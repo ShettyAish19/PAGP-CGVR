@@ -1,0 +1,37 @@
+Baseline CUDA vs Adaptive CUDA Benchmark
+Repetitions: 5
+
+UNIFORM | N=1000 | Seed=42 | Baseline=0.8173 ms | Adaptive=0.6793 ms | Adaptive/Baseline=1.2032x | PASS
+UNIFORM | N=1000 | Seed=123 | Baseline=0.6110 ms | Adaptive=0.5980 ms | Adaptive/Baseline=1.0219x | PASS
+UNIFORM | N=1000 | Seed=456 | Baseline=0.5835 ms | Adaptive=0.6019 ms | Adaptive/Baseline=0.9696x | PASS
+UNIFORM | N=2000 | Seed=42 | Baseline=0.6872 ms | Adaptive=0.6657 ms | Adaptive/Baseline=1.0322x | PASS
+UNIFORM | N=2000 | Seed=123 | Baseline=0.6099 ms | Adaptive=0.6282 ms | Adaptive/Baseline=0.9709x | PASS
+UNIFORM | N=2000 | Seed=456 | Baseline=0.6009 ms | Adaptive=0.6320 ms | Adaptive/Baseline=0.9509x | PASS
+UNIFORM | N=5000 | Seed=42 | Baseline=0.6648 ms | Adaptive=0.7089 ms | Adaptive/Baseline=0.9379x | PASS
+UNIFORM | N=5000 | Seed=123 | Baseline=0.6770 ms | Adaptive=0.7468 ms | Adaptive/Baseline=0.9066x | PASS
+UNIFORM | N=5000 | Seed=456 | Baseline=0.6736 ms | Adaptive=0.7309 ms | Adaptive/Baseline=0.9216x | PASS
+CLUSTERED | N=1000 | Seed=42 | Baseline=0.6146 ms | Adaptive=0.6429 ms | Adaptive/Baseline=0.9560x | PASS
+CLUSTERED | N=1000 | Seed=123 | Baseline=0.5963 ms | Adaptive=0.6149 ms | Adaptive/Baseline=0.9698x | PASS
+CLUSTERED | N=1000 | Seed=456 | Baseline=0.6453 ms | Adaptive=0.6019 ms | Adaptive/Baseline=1.0721x | PASS
+CLUSTERED | N=2000 | Seed=42 | Baseline=0.8327 ms | Adaptive=0.7726 ms | Adaptive/Baseline=1.0778x | PASS
+CLUSTERED | N=2000 | Seed=123 | Baseline=0.7917 ms | Adaptive=0.7764 ms | Adaptive/Baseline=1.0197x | PASS
+CLUSTERED | N=2000 | Seed=456 | Baseline=0.7902 ms | Adaptive=0.7674 ms | Adaptive/Baseline=1.0298x | PASS
+CLUSTERED | N=5000 | Seed=42 | Baseline=2.6927 ms | Adaptive=2.0237 ms | Adaptive/Baseline=1.3306x | PASS
+CLUSTERED | N=5000 | Seed=123 | Baseline=2.2687 ms | Adaptive=1.9489 ms | Adaptive/Baseline=1.1641x | PASS
+CLUSTERED | N=5000 | Seed=456 | Baseline=2.5104 ms | Adaptive=2.1069 ms | Adaptive/Baseline=1.1915x | PASS
+SPARSE | N=1000 | Seed=42 | Baseline=0.5596 ms | Adaptive=0.5936 ms | Adaptive/Baseline=0.9427x | PASS
+SPARSE | N=1000 | Seed=123 | Baseline=0.5695 ms | Adaptive=0.5569 ms | Adaptive/Baseline=1.0225x | PASS
+SPARSE | N=1000 | Seed=456 | Baseline=0.5805 ms | Adaptive=0.5770 ms | Adaptive/Baseline=1.0061x | PASS
+SPARSE | N=2000 | Seed=42 | Baseline=0.6515 ms | Adaptive=0.6247 ms | Adaptive/Baseline=1.0430x | PASS
+SPARSE | N=2000 | Seed=123 | Baseline=0.6357 ms | Adaptive=0.6708 ms | Adaptive/Baseline=0.9476x | PASS
+SPARSE | N=2000 | Seed=456 | Baseline=0.6439 ms | Adaptive=0.6343 ms | Adaptive/Baseline=1.0151x | PASS
+SPARSE | N=5000 | Seed=42 | Baseline=0.7214 ms | Adaptive=0.7293 ms | Adaptive/Baseline=0.9893x | PASS
+SPARSE | N=5000 | Seed=123 | Baseline=0.7165 ms | Adaptive=0.7702 ms | Adaptive/Baseline=0.9303x | PASS
+SPARSE | N=5000 | Seed=456 | Baseline=0.7314 ms | Adaptive=0.7934 ms | Adaptive/Baseline=0.9218x | PASS
+
+========== SUMMARY ==========
+Passed: 27
+Failed: 0
+CSV: CUDA/results/adaptive_performance.csv
+
+ERROR OUTPUT:

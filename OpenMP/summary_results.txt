@@ -1,0 +1,61 @@
+UNSEEN-SEED SELECTOR EVALUATION  (240 scenes = 3 distributions x 4 sizes x 20 new seeds)
+
+== Sequential CPU accuracy (selector vs fastest of the 4 sequential algorithms) ==
+               group  scenes  correct  accuracy_pct  ci95_low  ci95_high
+ALL (sequential CPU)     240      216          90.0      85.6       93.2
+      dist=CLUSTERED      80       80         100.0      95.4      100.0
+         dist=SPARSE      80       79          98.8      93.3       99.8
+        dist=UNIFORM      80       57          71.2      60.5       80.0
+              N=1000      60       60         100.0      94.0      100.0
+              N=2000      60       40          66.7      54.1       77.3
+              N=5000      60       58          96.7      88.6       99.1
+             N=10000      60       58          96.7      88.6       99.1
+
+== Per distribution x size ==
+            group  scenes  correct  accuracy_pct  ci95_low  ci95_high
+ CLUSTERED N=1000      20       20         100.0      83.9      100.0
+ CLUSTERED N=2000      20       20         100.0      83.9      100.0
+ CLUSTERED N=5000      20       20         100.0      83.9      100.0
+CLUSTERED N=10000      20       20         100.0      83.9      100.0
+    SPARSE N=1000      20       20         100.0      83.9      100.0
+    SPARSE N=2000      20       20         100.0      83.9      100.0
+    SPARSE N=5000      20       20         100.0      83.9      100.0
+   SPARSE N=10000      20       19          95.0      76.4       99.1
+   UNIFORM N=1000      20       20         100.0      83.9      100.0
+   UNIFORM N=2000      20        0           0.0       0.0       16.1
+   UNIFORM N=5000      20       18          90.0      69.9       97.2
+  UNIFORM N=10000      20       19          95.0      76.4       99.1
+
+== Cost of selection (sequential) ==
+     scope  mean_slowdown_vs_best  median   max  pct_within_10pct_of_best  pct_within_25pct_of_best
+sequential                  1.047     1.0 1.795                      90.8                      91.2
+
+== Confusion matrix ==
+selector chose      BruteForce  UniformGrid  SpatialHashing  SweepAndPrune
+fastest (measured)                                                        
+BruteForce                   0            0               0              0
+UniformGrid                  0            0               3              0
+SpatialHashing               0           10              56              0
+SweepAndPrune                0           10               1            160
+
+== OpenMP accuracy by thread count (selector vs fastest OpenMP algorithm at T) ==
+      group  scenes  correct  accuracy_pct  ci95_low  ci95_high  mean_slowdown_vs_best  pct_within_10pct
+ OpenMP T=1     240      218          90.8      86.5       93.9                  1.059              92.1
+ OpenMP T=2     240      200          83.3      78.1       87.5                  1.074              83.8
+ OpenMP T=4     240      199          82.9      77.6       87.2                  1.099              84.2
+ OpenMP T=8     240      194          80.8      75.4       85.3                  1.196              81.2
+OpenMP T=16     240      197          82.1      76.7       86.4                  1.186              82.1
+
+== Adaptive pipeline ==
+adaptive_cfg_vs_best_sequential (x faster)          1.156
+adaptive_cfg_slowdown_vs_best_overall               1.411
+adaptive_thread_choice_slowdown_vs_best_T_same_alg  1.305
+
+== Mismatch groups ==
+distribution  size selected_algorithm    fastest_seq  scenes
+      SPARSE 10000     SpatialHashing  SweepAndPrune       1
+     UNIFORM  2000        UniformGrid SpatialHashing      10
+     UNIFORM  2000        UniformGrid  SweepAndPrune      10
+     UNIFORM  5000     SpatialHashing    UniformGrid       2
+     UNIFORM 10000     SpatialHashing    UniformGrid       1
+

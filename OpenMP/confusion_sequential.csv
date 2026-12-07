@@ -1,0 +1,5 @@
+fastest (measured),BruteForce,UniformGrid,SpatialHashing,SweepAndPrune
+BruteForce,0,0,0,0
+UniformGrid,0,0,3,0
+SpatialHashing,0,10,56,0
+SweepAndPrune,0,10,1,160

@@ -1,0 +1,21 @@
+thread_config,algorithm,mean_imbalance_max_over_average,mean_actual_threads
+1,Brute Force OMP,1.0,1.0
+1,Uniform Grid OMP,1.0,1.0
+1,Spatial Hash OMP,1.0,1.0
+1,Sweep-and-Prune OMP,1.0,1.0
+2,Brute Force OMP,1.1721666666666664,2.0
+2,Uniform Grid OMP,1.2133749999999999,2.0
+2,Spatial Hash OMP,1.2415583333333333,2.0
+2,Sweep-and-Prune OMP,1.1819083333333333,2.0
+4,Brute Force OMP,1.2803499999999999,4.0
+4,Uniform Grid OMP,1.4985916666666668,4.0
+4,Spatial Hash OMP,1.5077749999999999,4.0
+4,Sweep-and-Prune OMP,1.4301500000000003,4.0
+8,Brute Force OMP,1.9314583333333337,8.0
+8,Uniform Grid OMP,2.028725,8.0
+8,Spatial Hash OMP,2.0639666666666665,8.0
+8,Sweep-and-Prune OMP,1.9470416666666666,8.0
+16,Brute Force OMP,2.490441666666667,16.0
+16,Uniform Grid OMP,2.7174583333333335,16.0
+16,Spatial Hash OMP,2.806658333333333,16.0
+16,Sweep-and-Prune OMP,2.389925,16.0
