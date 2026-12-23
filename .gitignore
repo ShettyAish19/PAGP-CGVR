@@ -22,3 +22,17 @@ Makefile
 # Debug files
 *.pdb
 *.ilk
+
+# Build folders
+build_*/
+
+# Demo recordings (too large for GitHub)
+recordings/
+
+# Compiled Linux CUDA binaries
+CUDA/benchmark_*
+CUDA/test_*
+!CUDA/*.cu
+!CUDA/*.cuh
+!CUDA/*.h
+!CUDA/*.cpp

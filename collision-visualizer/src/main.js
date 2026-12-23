@@ -9,6 +9,7 @@ import { aabbCellCounts, workloadStats } from './workload.js';
 import { createSphereMaterial, SHADING_MODELS } from './sphereShader.js';
 import { createImpactParticles } from './effects.js';
 import { checkHealth, detectCollisions } from './backend.js';
+import { createDirector } from './space/director.js';
 import './layout.css';
 
 /* =====================================================================
@@ -86,8 +87,8 @@ function resize() {
   renderer.domElement.style.width = ''; renderer.domElement.style.height = '';
   persp.aspect = aspect; persp.updateProjectionMatrix();
   updateOrtho();
+  space3d.resize(w, h);
 }
-new ResizeObserver(resize).observe(viewportEl);
 
 // Light direction (world space), shown in the scene as a small "sun".
 const light = { az: 40, el: 55 };
@@ -122,7 +123,7 @@ function buildEnvironment(space) {
 const px = new Float32Array(MAX), py = new Float32Array(MAX), pz = new Float32Array(MAX);
 const vx = new Float32Array(MAX), vy = new Float32Array(MAX), vz = new Float32Array(MAX);
 const rad = new Float32Array(MAX);
-let N = 1000, dist = 'UNIFORM', space = SPACE, userAlg = 'AUTO';
+let N = 2500, dist = 'CLUSTERED', space = SPACE, userAlg = 'AUTO';
 let effectiveAlg = 'SweepAndPrune', features = null, decision = null;
 let pairs = [], tests = 0, jsTime = 0, flash = new Uint8Array(MAX);
 let totalEvents = 0, frame = 0, sceneVersion = 0, selected = -1;
@@ -132,6 +133,17 @@ function randn() { // Box-Muller
 }
 
 function generateScene() {
+  if (space3d.on) ({ space, dist } = space3d.generate(N)); else generateLab();
+  flash.fill(0); totalEvents = 0; sceneVersion++;
+  if (selected >= N) selected = -1;
+  be.last = null; be.pairs = new Int32Array(0); be.prevKeys = new Set();
+  buildEnvironment(space);
+  if (space3d.on) space3d.dress();
+  document.querySelectorAll('#dists [data-d]').forEach((b) => b.classList.toggle('on', b.dataset.d === dist));
+  refreshDecision();
+  sceneHooks.forEach((f) => f());
+}
+function generateLab() {
   space = dist === 'SPARSE' ? SPACE * 3 : SPACE;       // sparse = 3x space (SceneGenerator.cpp)
   const half = space / 2;
   const speed = (dist === 'CLUSTERED' ? 0.10 : 0.18) * space / SPACE;
@@ -154,12 +166,6 @@ function generateScene() {
     vy[i] = (Math.random() - 0.5) * speed;
     vz[i] = (Math.random() - 0.5) * speed;
   }
-  flash.fill(0); totalEvents = 0; sceneVersion++;
-  if (selected >= N) selected = -1;
-  be.last = null; be.pairs = new Int32Array(0); be.prevKeys = new Set();
-  buildEnvironment(space);
-  refreshDecision();
-  sceneHooks.forEach((f) => f());
 }
 
 // ---------- Broad-phase algorithms (JS ports) ----------
@@ -338,7 +344,7 @@ function updateLight() {
 }
 
 // ---------- View state ----------
-const view = { overlay: 'HEAT', spheres: 'TINT', scale: 'FIXED', opacity: 0.22, layer: 0 };
+const view = { overlay: 'OFF', spheres: 'TINT', scale: 'FIXED', opacity: 0.22, layer: 0 };
 const gfx = { display: 'NORMAL', eyeSep: 0.4, particles: true, follow: false, tween: null };
 const FIXED_MAX = 64;                                    // spheres/cell mapped to the hottest colour
 const layerRange = () => [Math.floor(-space / 2 / CELL), Math.floor(space / 2 / CELL)];
@@ -385,7 +391,10 @@ function applySphereMode() {
   const ghost = view.spheres === 'GHOST' && view.overlay === 'HEAT';
   sphereMat.transparent = ghost; sphereMat.uniforms.uOpacity.value = ghost ? 0.3 : 1;
   sphereMat.depthWrite = !ghost; sphereMat.needsUpdate = true;
-  sphereMesh.visible = !(view.overlay === 'HEAT' && view.spheres === 'HIDDEN');
+  const shown = !(view.overlay === 'HEAT' && view.spheres === 'HIDDEN');
+  sphereMesh.visible = shown && !space3d.on;
+  const rm = space3d.rocks.material;
+  space3d.rocks.group.visible = shown; rm.transparent = ghost; rm.depthWrite = !ghost; rm.needsUpdate = true;
   pairMat.color.set(view.overlay === 'HEAT' ? 0xffffff : 0xef4444);
 }
 
@@ -444,14 +453,19 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   sphereMesh.boundingSphere = null;              // recompute from the current instance positions
-  const hits = sphereMesh.visible ? raycaster.intersectObject(sphereMesh, false) : [];
-  selected = hits.length ? hits[0].instanceId : -1;
+  if (space3d.on) selected = space3d.pick(raycaster.ray, N);
+  else {
+    const hits = sphereMesh.visible ? raycaster.intersectObject(sphereMesh, false) : [];
+    selected = hits.length ? hits[0].instanceId : -1;
+  }
   updateSelectionPanel();
 });
 
 function updateSelectionVisual() {
   selGroup.visible = selected >= 0 && selected < N;
   if (!selGroup.visible) return;
+  selCell.visible = selHood.visible = !space3d.on || view.overlay !== 'OFF';
+  if (space3d.on && space3d.cam === 'RIDE') selGroup.visible = false;
   const i = selected, r = rad[i] * SCALE, c = CELL * SCALE;
   const p = new THREE.Vector3(px[i], py[i], pz[i]).multiplyScalar(SCALE);
   selShell.position.copy(p); selShell.scale.setScalar(r * 1.35);
@@ -460,7 +474,7 @@ function updateSelectionVisual() {
   selCell.position.copy(cc); selCell.scale.setScalar(c);
   selHood.position.copy(cc); selHood.scale.setScalar(3 * c);
   if (gfx.follow) {
-    const d = p.sub(controls.target).multiplyScalar(0.12);
+    const d = p.sub(controls.target).multiplyScalar(space3d.on && space3d.cam === 'RIDE' ? 1 : 0.12);
     controls.target.add(d); camera.position.add(d);
   }
 }
@@ -507,7 +521,7 @@ async function backendLoop() {
         const a = flat[k], b = flat[k + 1];
         if (a >= N || b >= N) continue;
         flash[a] = flash[b] = FLASH_FRAMES;
-        if (gfx.particles && spawned < 40 && !be.prevKeys.has(pairKey(a, b))) {
+        if (!space3d.on && gfx.particles && spawned < 40 && !be.prevKeys.has(pairKey(a, b))) {
           impacts.spawn((px[a] + px[b]) * 0.5 * SCALE, (py[a] + py[b]) * 0.5 * SCALE, (pz[a] + pz[b]) * 0.5 * SCALE, now / 1000);
           spawned++;
         }
@@ -563,9 +577,9 @@ right.innerHTML = `
    <option value="BruteForce">Brute Force</option><option value="UniformGrid">Uniform Grid</option>
    <option value="SpatialHashing">Spatial Hashing</option><option value="SweepAndPrune">Sweep-and-Prune</option></select>
   Scene distribution
-  <div class="row full" id="dists"><button data-d="UNIFORM" class="on">Uniform</button><button data-d="CLUSTERED">Clustered</button><button data-d="SPARSE">Sparse</button></div>
-  <div class="lbl"><span>Spheres</span><span class="v" id="nv">1000</span></div>
-  <input id="ns" type="range" min="100" max="${MAX}" step="100" value="1000">
+  <div class="row full" id="dists"><button data-d="UNIFORM">Uniform</button><button data-d="CLUSTERED">Clustered</button><button data-d="SPARSE">Sparse</button></div>
+  <div class="lbl"><span>Spheres</span><span class="v" id="nv">${N}</span></div>
+  <input id="ns" type="range" min="100" max="${MAX}" step="100" value="${N}">
   <button id="reg" style="width:100%;margin-top:8px">Regenerate random scene</button>
  </div>
  <div class="card">
@@ -598,7 +612,7 @@ right.innerHTML = `
  </div>
  <div class="card">
   <h4>Cell occupancy heatmap</h4>
-  <div class="row full" id="ovm"><button data-o="HEAT" class="on">Heatmap</button><button data-o="ALGO">Algorithm view</button><button data-o="OFF">Off</button></div>
+  <div class="row full" id="ovm"><button data-o="HEAT">Heatmap</button><button data-o="ALGO">Algorithm view</button><button data-o="OFF" class="on">Off</button></div>
   <div class="lbl"><span>Spheres</span>
    <select id="sph"><option value="TINT">Tinted by cell heat</option><option value="GHOST">Ghost (see-through)</option><option value="HIDDEN">Hidden (cells only)</option></select></div>
   <div class="lbl"><span>Colour scale</span>
@@ -696,7 +710,9 @@ document.querySelectorAll('#pres [data-p]').forEach((b) => b.onclick = () => { p
 $('alg').onchange = (e) => { userAlg = e.target.value; refreshDecision(); drawChart(1); };
 document.querySelectorAll('#dists [data-d]').forEach((b) => b.onclick = () => {
   document.querySelectorAll('#dists [data-d]').forEach((x) => x.classList.remove('on'));
-  b.classList.add('on'); dist = b.dataset.d; generateScene(); drawChart(1);
+  b.classList.add('on');
+  if (space3d.on) return space3d.go(space3d.sceneFor(b.dataset.d));
+  dist = b.dataset.d; generateScene(); drawChart(1);
 });
 $('ns').oninput = (e) => { N = +e.target.value; $('nv').textContent = N; generateScene(); drawChart(1); };
 $('reg').onclick = () => { generateScene(); drawChart(1); };
@@ -722,7 +738,7 @@ $('mesh').onchange = (e) => { const old = sphereMesh.geometry; sphereMesh.geomet
 $('parts').onchange = (e) => { gfx.particles = e.target.checked; };
 // Camera controls
 document.querySelectorAll('#proj [data-j]').forEach((b) => b.onclick = () => setProjection(b.dataset.j));
-document.querySelectorAll('#views [data-v]').forEach((b) => b.onclick = () => setView(b.dataset.v));
+document.querySelectorAll('#views [data-v]').forEach((b) => b.onclick = () => { if (space3d.on) space3d.setCam('ORBIT'); setView(b.dataset.v); });
 bindSlider('fov', (v) => { persp.fov = v; persp.updateProjectionMatrix(); }, '&deg;');
 document.querySelectorAll('#disp [data-m]').forEach((b) => b.onclick = () => setDisplay(b.dataset.m));
 bindSlider('eye', (v) => { gfx.eyeSep = v; stereo.setEyeSeparation(v); });
@@ -805,7 +821,7 @@ function drawChart(p) {
     if (r.label.includes('(')) g.fillText('(' + r.label.split('(')[1], x + bw / 2, top + h + 34);
   });
   g.textAlign = 'left'; g.fillStyle = '#e2e8f0'; g.font = 'bold 14px Arial';
-  g.fillText(`${ALG_NAMES[effectiveAlg]} | ${dist} | ${nearestSize(N)} spheres (nearest benchmark size)`, 8, 16);
+  g.fillText(`${ALG_NAMES[effectiveAlg]} | ${dist} | ${nearestSize(N)} spheres (nearest benchmark size${space3d.on ? ', lab spheres not asteroids' : ''})`, 8, 16);
   $('src').innerHTML = chartSource === 'live'
     ? '<span class="good">Source: live backend (median of 3)</span>'
     : 'Source: recorded benchmark data (OpenMP/csv, CUDA/results)';
@@ -975,9 +991,10 @@ function updateWorkload(ov) {
 
 // ---------- Main loop ----------
 function physicsAndDetect(tSec) {
-  const half = space / 2;
+  const half = space / 2, inSpace = space3d.on, ts = inSpace ? space3d.timeScale() : 1;
+  if (inSpace) space3d.forces(N, ts);
   for (let i = 0; i < N; i++) {
-    px[i] += vx[i]; py[i] += vy[i]; pz[i] += vz[i];
+    px[i] += vx[i] * ts; py[i] += vy[i] * ts; pz[i] += vz[i] * ts;
     if (px[i] < -half) { px[i] = -half; vx[i] = Math.abs(vx[i]); } else if (px[i] > half) { px[i] = half; vx[i] = -Math.abs(vx[i]); }
     if (py[i] < -half) { py[i] = -half; vy[i] = Math.abs(vy[i]); } else if (py[i] > half) { py[i] = half; vy[i] = -Math.abs(vy[i]); }
     if (pz[i] < -half) { pz[i] = -half; vz[i] = Math.abs(vz[i]); } else if (pz[i] > half) { pz[i] = half; vz[i] = -Math.abs(vz[i]); }
@@ -994,20 +1011,23 @@ function physicsAndDetect(tSec) {
   }
   const fromBrowser = be.source !== 'BACKEND';
   let spawned = 0;
-  for (let k = 0; k < pairs.length; k += 2) {
+  for (let k = 0; ts > 0 && k < pairs.length; k += 2) {
     const i = pairs[k], j = pairs[k + 1];
     let dx = px[j] - px[i], dy = py[j] - py[i], dz = pz[j] - pz[i];
     const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
     dx /= d; dy /= d; dz /= d;
-    const push = (rad[i] + rad[j] - d) * 0.5 + 0.001;
-    px[i] -= dx * push; py[i] -= dy * push; pz[i] -= dz * push;
-    px[j] += dx * push; py[j] += dy * push; pz[j] += dz * push;
+    // Asteroids: mass = radius^3 (constant density). Lab spheres: equal mass.
+    const mi = inSpace ? rad[i] ** 3 : 1, mj = inSpace ? rad[j] ** 3 : 1, wi = mj / (mi + mj), wj = 1 - wi;
+    const push = rad[i] + rad[j] - d + 0.002, pi = push * wi, pj = push * wj;
+    px[i] -= dx * pi; py[i] -= dy * pi; pz[i] -= dz * pi;
+    px[j] += dx * pj; py[j] += dy * pj; pz[j] += dz * pj;
     const vn = (vx[j] - vx[i]) * dx + (vy[j] - vy[i]) * dy + (vz[j] - vz[i]) * dz;
     if (vn < 0) {
-      const imp = -(1 + 0.9) * vn / 2; totalEvents++;
-      vx[i] -= imp * dx; vy[i] -= imp * dy; vz[i] -= imp * dz;
-      vx[j] += imp * dx; vy[j] += imp * dy; vz[j] += imp * dz;
-      if (fromBrowser && gfx.particles && spawned < 20) {   // contact point lies on sphere i's surface
+      const imp = -(1 + 0.9) * vn, ii = imp * wi, ij = imp * wj; totalEvents++;
+      vx[i] -= ii * dx; vy[i] -= ii * dy; vz[i] -= ii * dz;
+      vx[j] += ij * dx; vy[j] += ij * dy; vz[j] += ij * dz;
+      if (inSpace) space3d.contact(i, j, px[i] + dx * rad[i], py[i] + dy * rad[i], pz[i] + dz * rad[i], -vn);
+      else if (fromBrowser && gfx.particles && spawned < 20) {   // contact point lies on sphere i's surface
         impacts.spawn((px[i] + dx * rad[i]) * SCALE, (py[i] + dy * rad[i]) * SCALE, (pz[i] + dz * rad[i]) * SCALE, tSec);
         spawned++;
       }
@@ -1020,19 +1040,24 @@ function render(ov) {
   const c = new THREE.Color(), heat = view.overlay === 'HEAT', ly = layerY(), hmax = heatMax(ov);
   const rank = new Float32Array(N);
   if (effectiveAlg === 'SweepAndPrune' && sapOrder.length === N) sapOrder.forEach((id, r) => rank[id] = r / N);
-  const fl = flashAttr.array;
+  const fl = flashAttr.array, inSpace = space3d.on, bare = inSpace && view.overlay === 'OFF';
+  floor.visible = boundsBox.visible = pairLines.visible = !bare;
+  sun.visible = sunLine.visible = !inSpace;
   for (let i = 0; i < N; i++) {
     const cy = cellOf(py[i]);
     const hidden = heat && ly !== null && cy !== ly;      // cut-away: only the chosen layer's spheres
-    dummy.position.set(px[i] * SCALE, py[i] * SCALE, pz[i] * SCALE);
-    dummy.scale.setScalar(hidden ? 0 : rad[i] * SCALE);
-    dummy.updateMatrix(); sphereMesh.setMatrixAt(i, dummy.matrix);
+    if (inSpace) space3d.scale[i] = hidden ? 0 : rad[i];
+    else {
+      dummy.position.set(px[i] * SCALE, py[i] * SCALE, pz[i] * SCALE);
+      dummy.scale.setScalar(hidden ? 0 : rad[i] * SCALE);
+      dummy.updateMatrix(); sphereMesh.setMatrixAt(i, dummy.matrix);
+    }
     fl[i] = flash[i] / FLASH_FRAMES;
     if (heat) {
       if (view.spheres === 'GHOST') c.set(0xb6c5e0);
       else { const k = ov.cells.get(cellKey(cellOf(px[i]), cy, cellOf(pz[i]))); heatColor(k ? k.n / hmax : 0, c); }
     }
-    else if (view.overlay === 'OFF' || effectiveAlg === 'BruteForce') c.set(0x38bdf8);
+    else if (view.overlay === 'OFF' || effectiveAlg === 'BruteForce') { if (inSpace) c.fromArray(space3d.base, i * 3); else c.set(0x38bdf8); }
     else if (effectiveAlg === 'UniformGrid') {
       const k = ov.cells.get(cellKey(cellOf(px[i]), cy, cellOf(pz[i])));
       loadColor(k ? k.n / ov.maxN : 0, c);
@@ -1068,6 +1093,14 @@ function updateHud(now) {
   if (frame % 10) return;
   const info = renderer.info.render;
   const disp = renderer.xr.isPresenting ? 'WebXR headset' : { NORMAL: 'Mono', ANAGLYPH: 'Anaglyph stereo', SBS: 'Side-by-side stereo' }[gfx.display];
+  if (space3d.on) {
+    const s = space3d.stats, k = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : (n / 1000).toFixed(0) + 'k');
+    hud.innerHTML = `<b>${fps.toFixed(0)} FPS</b> · ${N.toLocaleString()} rocks · ${(pairs.length / 2).toLocaleString()} contacts · ${ALG_NAMES[effectiveAlg]}<br>
+      Drawn ${s.drawn} · outside view ${s.culled} · behind planet ${s.hidden}<br>
+      Rock triangles <b>${k(s.tris)}</b> of ${k(s.fullTris)} (<b>${(100 * (1 - s.tris / s.fullTris)).toFixed(1)}% saved</b>)<br>
+      Grid cells rejected ${s.cellsCulled} / ${s.cells} · cull + LOD ${s.ms.toFixed(1)} ms`;
+    return;
+  }
   hud.innerHTML = `${fps.toFixed(0)} FPS · ${info.calls} draw calls · ${(info.triangles / 1000).toFixed(0)}k triangles<br>
     ${camera === ortho ? 'Orthographic' : 'Perspective'} · ${SHADING_MODELS[sphereMat.uniforms.uModel.value][1]} · ${disp}<br>
     Collisions from: ${be.source === 'BACKEND' ? 'C++ backend' : 'browser'}`;
@@ -1085,11 +1118,13 @@ function animate(now) {
   if (presentation === 'PAGP') gq.tick(now);
   stepTween(now);
   updateSelectionVisual();
-  controls.update();
+  if (!space3d.on || space3d.cam !== 'FLY') controls.update();
   impacts.update(tSec, vpH * renderer.getPixelRatio(), 0.55);
 
   renderer.info.reset();
-  if (renderer.xr.isPresenting || gfx.display === 'NORMAL') renderer.render(scene, camera);
+  const isStereo = renderer.xr.isPresenting || gfx.display !== 'NORMAL';
+  if (space3d.frame(now, { N, colors: sphereMesh.instanceColor.array, W: vpW, H: vpH, stereo: isStereo })) { /* drawn by the space renderer */ }
+  else if (renderer.xr.isPresenting || gfx.display === 'NORMAL') renderer.render(scene, camera);
   else if (gfx.display === 'ANAGLYPH') {
     anaglyph.eyeSep = gfx.eyeSep;
     anaglyph.planeDistance = camera.position.distanceTo(controls.target);   // zero-parallax plane
@@ -1098,8 +1133,32 @@ function animate(now) {
   updateHud(now);
 }
 
+const setCount = (n) => { N = n; $('nv').textContent = n; $('ns').value = n; };
+const space3d = createDirector({
+  renderer, scene, persp, controls, viewport: viewportEl, S: SCALE, MAX, cell: CELL, lightDir, light,
+  sim: { px, py, pz, vx, vy, vz, rad }, lightUniforms: sphereMat.uniforms,
+  camera: () => camera, getN: () => N, setN: setCount, getSelected: () => selected,
+  select: (i) => { selected = i; updateSelectionPanel(); },
+  setFollow: (f) => { gfx.follow = f; $('follow').checked = f; }, particles: () => gfx.particles,
+  lightChanged: () => {
+    updateLight();
+    for (const [id, val] of [['laz', light.az], ['lel', light.el]]) { $(id).value = val; $(id + '-v').innerHTML = val + '&deg;'; }
+  },
+  worldChanged: () => {
+    const spec = space3d.on ? 0.15 : 0.6;                // rock is matt, lab spheres are shiny
+    sphereMat.uniforms.uKs.value = spec; $('ks').value = spec; $('ks-v').textContent = spec;
+    $('ovm').querySelector(`[data-o=${space3d.on ? 'OFF' : 'HEAT'}]`).click();
+    if (!space3d.on) { dist = 'UNIFORM'; light.az = 40; light.el = 55; }
+    setProjection('PERSP'); gfx.tween = null; selected = -1;
+    applySphereMode(); generateScene(); drawChart(1);
+    if (!space3d.on) { $('laz').value = 40; $('lel').value = 55; $('laz-v').innerHTML = '40&deg;'; $('lel-v').innerHTML = '55&deg;'; }
+  },
+});
 resize();
+new ResizeObserver(resize).observe(viewportEl);
 applySphereMode();
+sphereMat.uniforms.uKs.value = 0.15; $('ks').value = 0.15; $('ks-v').textContent = 0.15;
+space3d.start();
 generateScene();
 applyPresentation();
 chartRows = recordedRows();

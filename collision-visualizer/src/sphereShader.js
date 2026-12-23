@@ -29,7 +29,7 @@ export const SHADING_MODELS = [
   ['NORMALS', 'Normal vectors (debug)'],
 ];
 
-const LIGHTING = /* glsl */ `
+export const LIGHTING = /* glsl */ `
 uniform vec3  uLightDir;     // world-space direction TOWARDS the light
 uniform vec3  uLightColor;
 uniform float uKa, uKd, uKs, uShininess;

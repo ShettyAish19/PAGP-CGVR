@@ -17,6 +17,23 @@ Browser (Three.js / WebGL)
                                                      ◄──── JSON: pairs, time, selected algorithm ◄──┘
 ```
 
+## Asteroid field (opening view)
+Press **Guided tour** for an automatic captioned presentation (about 80 seconds), or use the bar at the bottom.
+
+| Show this | How | CG concept |
+|---|---|---|
+| Four scenes | Keys 1-4 (5 = Sphere Lab) | Procedural modelling, noise, GLSL |
+| Bird's-eye view | M | View-frustum culling; planet occlusion (visible surface detection) |
+| LOD colours | L | Polygon detail chosen from projected size: 1,280 / 500 / 180 / 80 triangles |
+| Shadows on/off | Graphics row | Two-pass shadow mapping with 3x3 PCF |
+| Launch, Shatter, Shockwave | F, X, B | Collision response, volume-conserving fragments |
+| Station Siege | Key 2 | Object hierarchy with moving joints; Fresnel and ripple shader |
+| Cinematic, Orbit, Fly, Ride | C, O, V, R | Viewing transformation |
+| Side panels / hide controls | P / H | Shading model sliders, projection, stereo, heatmap |
+
+Keep it near 2,500 rocks. Above about 5,000 the automatic algorithm choice gets slow in the browser;
+pick Sweep-and-Prune in Panels. Culling changes drawing only: every rock is still simulated.
+
 ## What to show (CGVR view)
 | Feature | Where | CG concept |
 |---|---|---|
